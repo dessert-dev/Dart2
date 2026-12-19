@@ -153,9 +153,11 @@ class Tour extends Equatable {
     return result;
   }
 
-  /// Demo availability: a stable number for the same tour and date, so the
-  /// screen does not change every time it is rebuilt.
-  int spotsLeft(DateTime date) {
+  /// Demo availability BEFORE this user's own bookings: the seats other
+  /// travelers left free. A stable number for the same tour and date, so the
+  /// screen does not change on every rebuild. The seats the user can still
+  /// take are [TripsProvider.seatsLeft]: this number minus their trips.
+  int baseSpots(DateTime date) {
     final seed = id * 31 + date.day * 7 + date.month * 13;
     return 2 + seed % (groupSize - 1).clamp(1, 30);
   }

@@ -26,8 +26,12 @@ class _PackingScreenState extends State<PackingScreen> {
   }
 
   void _add() {
-    if (_input.text.trim().isEmpty) return;
-    context.read<PackingProvider>().add(_input.text);
+    final title = _input.text.trim();
+    if (title.isEmpty) return;
+    if (!context.read<PackingProvider>().add(title)) {
+      showSnack(context, '"$title" is already on the list');
+      return;
+    }
     _input.clear();
   }
 

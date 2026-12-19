@@ -82,13 +82,30 @@ class TourListTile extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 6),
-                        Text(
-                          formatTenge(tour.price),
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 15,
-                            color: theme.colorScheme.primary,
-                          ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // On sale: the old price crossed out above.
+                            if (tour.oldPrice != null &&
+                                tour.oldPrice! > tour.price)
+                              Text(
+                                formatTenge(tour.oldPrice!),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: muted,
+                                  decoration: TextDecoration.lineThrough,
+                                ),
+                              ),
+                            Text(
+                              formatTenge(tour.price),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 15,
+                                color: theme.colorScheme.primary,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),

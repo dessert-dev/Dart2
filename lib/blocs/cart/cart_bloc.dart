@@ -37,21 +37,28 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     }
   }
 
+  /// [wanted] travelers, kept between 1 and [limit] (when there is one).
+  static int _fit(int wanted, int? limit) =>
+      limit == null ? wanted : wanted.clamp(1, limit < 1 ? 1 : limit);
+
   void _onAdd(AddTourEvent event, Emitter<CartState> emit) {
-    final added = BookingItem(
-      tour: event.tour,
-      date: event.date,
-      travelers: event.travelers,
-    ).copyWith();
-    final index = state.items.indexWhere((i) => i.key == added.key);
+    if (event.limit != null && event.limit! < 1) return; // sold out
+    final key = BookingItem.keyFor(event.tour.id, event.date);
+    final index = state.items.indexWhere((i) => i.key == key);
     // Always a NEW list: Equatable compares the old and new state, and the
     // same list object would look "unchanged", so the UI would not rebuild.
     final items = [...state.items];
     if (index == -1) {
-      items.add(added);
+      items.add(
+        BookingItem(
+          tour: event.tour,
+          date: event.date,
+        ).copyWith(travelers: _fit(event.travelers, event.limit)),
+      );
     } else {
-      items[index] = items[index].copyWith(
-        travelers: items[index].travelers + added.travelers,
+      final old = items[index];
+      items[index] = old.copyWith(
+        travelers: _fit(old.travelers + event.travelers, event.limit),
       );
     }
     _save(emit, items);
@@ -61,7 +68,12 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     _save(emit, [
       for (final i in state.items)
         i.key == event.key
-            ? i.copyWith(travelers: i.travelers + event.delta)
+            ? i.copyWith(
+                travelers: event.delta > 0
+                    ? _fit(i.travelers + event.delta, event.limit)
+                    // Going down is always allowed, even over the limit.
+                    : i.travelers + event.delta,
+              )
             : i,
     ]);
   }

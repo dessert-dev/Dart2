@@ -18,10 +18,22 @@ class BookingItem extends Equatable {
     this.travelers = 1,
   });
 
-  /// Identifies the line: tour id + departure day.
-  String get key => '${tour.id}@${date.year}-${date.month}-${date.day}';
+  /// Identifies a departure: tour id + day. The basket line and the seats
+  /// of the trips use the same key.
+  static String keyFor(int tourId, DateTime date) =>
+      '$tourId@${date.year}-${date.month}-${date.day}';
+
+  String get key => keyFor(tour.id, date);
 
   double get total => tour.price * travelers;
+
+  /// Can this departure still be booked? Bookings close the day before:
+  /// the earliest date offered is tomorrow (see [Tour.upcomingDates]).
+  bool isBookable({DateTime? now}) {
+    final today = now ?? DateTime.now();
+    final tomorrow = DateTime(today.year, today.month, today.day + 1);
+    return !DateTime(date.year, date.month, date.day).isBefore(tomorrow);
+  }
 
   BookingItem copyWith({int? travelers}) => BookingItem(
     tour: tour,

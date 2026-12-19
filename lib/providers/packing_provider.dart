@@ -20,6 +20,7 @@ class PackingProvider extends ChangeNotifier {
   }
 
   List<PackingItem> _items = [];
+  int _seq = 0;
 
   /// Newest first. Ticking an item does not move it: a row that jumps
   /// away under the finger makes the next tap hit a different item.
@@ -28,19 +29,30 @@ class PackingProvider extends ChangeNotifier {
   int get total => _items.length;
   int get packedCount => _items.where((i) => i.packed).length;
 
-  void add(String title) {
-    final clean = title.trim();
-    if (clean.isEmpty) return;
+  /// Adds an item on top. Returns false (and adds nothing) for an empty
+  /// title or one that is already on the list ("water bottle" = "Water
+  /// Bottle").
+  bool add(String title) {
+    final clean = title.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (clean.isEmpty || contains(clean)) return false;
     final now = DateTime.now();
     _items = [
       PackingItem(
-        id: now.microsecondsSinceEpoch.toString(),
+        // The counter keeps ids unique when several items are added in the
+        // same microsecond ("Add essentials", the browser clock).
+        id: '${now.microsecondsSinceEpoch}-${_seq++}',
         title: clean,
         createdAt: now,
       ),
       ..._items,
     ];
     _commit();
+    return true;
+  }
+
+  bool contains(String title) {
+    final wanted = title.trim().toLowerCase();
+    return _items.any((i) => i.title.toLowerCase() == wanted);
   }
 
   void toggle(String id) {
@@ -85,7 +97,7 @@ class PackingProvider extends ChangeNotifier {
       'Warm jacket',
       'Trekking shoes',
     ]) {
-      if (!_items.any((i) => i.title == title)) add(title);
+      add(title); // skips the ones already on the list
     }
   }
 

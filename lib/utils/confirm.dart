@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Cancel / [confirmLabel] dialog. Resolves to true only on confirm.
+/// [cancelLabel] / [confirmLabel] dialog. Resolves to true only on confirm.
 Future<bool> confirm(
   BuildContext context, {
   required String title,
   required String message,
   String confirmLabel = 'Delete',
+  String cancelLabel = 'Cancel',
   bool destructive = true,
 }) async {
   final scheme = Theme.of(context).colorScheme;
@@ -17,7 +18,7 @@ Future<bool> confirm(
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
-          child: const Text('Cancel'),
+          child: Text(cancelLabel),
         ),
         FilledButton(
           style: destructive

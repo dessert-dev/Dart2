@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:steppe_trails/blocs/auth/auth_cubit.dart';
@@ -26,6 +28,20 @@ void main() {
     final restarted = SettingsProvider(prefs);
     expect(restarted.isDarkMode, isTrue);
     expect(restarted.userName, 'Dana');
+  });
+
+  test('packing list: no duplicates, unique ids for "Add essentials"', () {
+    final packing = PackingProvider(prefs);
+    expect(packing.add('Water bottle'), isTrue);
+    expect(packing.add('  water   BOTTLE '), isFalse);
+    expect(packing.add('   '), isFalse);
+    packing.addEssentials(); // also has "Water bottle"
+    expect(packing.total, 6);
+    final ids = packing.items.map((i) => i.id).toSet();
+    expect(ids, hasLength(6));
+    // Ticking one item ticks only that item.
+    packing.toggle(packing.items.first.id);
+    expect(packing.packedCount, 1);
   });
 
   test('LW11: packing items are created, ticked, deleted and saved', () {
@@ -64,9 +80,69 @@ void main() {
     final trips = TripsProvider(prefs);
     final trip = trips.book([
       BookingItem(tour: tour(1), date: DateTime(2027, 1, 9), travelers: 2),
-    ]);
+    ], paid: 21000)!;
     expect(trip.code, matches(RegExp(r'^ST-\d{4}$')));
     expect(TripsProvider(prefs).trips.single.total, 20000);
+    expect(TripsProvider(prefs).trips.single.paid, 21000);
+  });
+
+  group('seats', () {
+    final date = DateTime(2027, 1, 9);
+    final t = tour(1);
+
+    test('booking takes seats, cancelling gives them back', () {
+      final trips = TripsProvider(prefs);
+      final free = t.baseSpots(date);
+      expect(trips.seatsLeft(t, date), free);
+
+      // Take the last 2 seats.
+      final before = trips.book([
+        BookingItem(tour: t, date: date, travelers: free - 2),
+      ], paid: 0)!;
+      expect(trips.seatsLeft(t, date), 2);
+      final last = trips.book([
+        BookingItem(tour: t, date: date, travelers: 2),
+      ], paid: 0)!;
+      expect(trips.seatsLeft(t, date), 0); // sold out
+      expect(trips.bookedSeats(t.id, date), free);
+
+      trips.cancel(last);
+      expect(trips.seatsLeft(t, date), 2); // back again
+      trips.cancel(before);
+      expect(trips.seatsLeft(t, date), free);
+      // Saved: a restart sees the same seats.
+      expect(TripsProvider(prefs).seatsLeft(t, date), free);
+    });
+
+    test('a departure is never overbooked', () {
+      final trips = TripsProvider(prefs);
+      final free = t.baseSpots(date);
+      final tooMany = BookingItem(tour: t, date: date, travelers: free + 1);
+      expect(trips.fits([tooMany]), isFalse);
+      expect(trips.book([tooMany], paid: 0), isNull);
+      expect(trips.count, 0);
+    });
+
+    test('UNDO of a cancel is refused when the seats were taken again', () {
+      final trips = TripsProvider(prefs);
+      final free = t.baseSpots(date);
+      final first = trips.book([
+        BookingItem(tour: t, date: date, travelers: free),
+      ], paid: 0)!;
+      trips.cancel(first);
+      trips.book([BookingItem(tour: t, date: date, travelers: 1)], paid: 0);
+      expect(trips.restore(first, 0), isFalse);
+      expect(trips.count, 1);
+    });
+
+    test('trip codes are unique', () {
+      // A "random" that repeats 1234, 1234, 5678.
+      final trips = TripsProvider(prefs, random: _Repeat([234, 234, 4678]));
+      final a = trips.book([BookingItem(tour: t, date: date)], paid: 0)!;
+      final b = trips.book([BookingItem(tour: t, date: date)], paid: 0)!;
+      expect(a.code, 'ST-1234');
+      expect(b.code, 'ST-5678');
+    });
   });
 
   group('LW12: AuthCubit', () {
@@ -123,4 +199,20 @@ void main() {
     expect(await vault.readApiToken(), first);
     expect(await vault.regenerateApiToken(), isNot(first));
   });
+}
+
+/// A Random that returns the given numbers in turn.
+class _Repeat implements Random {
+  final List<int> values;
+  int _i = 0;
+  _Repeat(this.values);
+
+  @override
+  int nextInt(int max) => values[_i++ % values.length];
+
+  @override
+  bool nextBool() => false;
+
+  @override
+  double nextDouble() => 0;
 }

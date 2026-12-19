@@ -8,6 +8,9 @@ class TravelersStepper extends StatelessWidget {
   final ValueChanged<int> onChanged;
   final bool compact;
 
+  /// False greys out both buttons (sold out, nothing more can be added).
+  final bool enabled;
+
   const TravelersStepper({
     super.key,
     required this.value,
@@ -15,6 +18,7 @@ class TravelersStepper extends StatelessWidget {
     this.min = 1,
     this.max = 10,
     this.compact = false,
+    this.enabled = true,
   });
 
   @override
@@ -47,7 +51,7 @@ class TravelersStepper extends StatelessWidget {
             Icons.remove_rounded,
             'One traveler less',
             value - 1,
-            value > min,
+            enabled && value > min,
           ),
           SizedBox(
             width: compact ? 30 : 40,
@@ -64,7 +68,7 @@ class TravelersStepper extends StatelessWidget {
             Icons.add_rounded,
             'One traveler more',
             value + 1,
-            value < max,
+            enabled && value < max,
           ),
         ],
       ),

@@ -20,6 +20,15 @@ class CartState extends Equatable {
 
   bool get isEmpty => items.isEmpty;
 
+  /// Travelers already in the basket for one departure (0 if none).
+  int travelersFor(int tourId, DateTime date) {
+    final key = BookingItem.keyFor(tourId, date);
+    for (final i in items) {
+      if (i.key == key) return i.travelers;
+    }
+    return 0;
+  }
+
   @override
   List<Object?> get props => [items];
 }

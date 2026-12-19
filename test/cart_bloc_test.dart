@@ -45,6 +45,31 @@ void main() {
     await bloc.close();
   });
 
+  test('never more travelers than the free seats (limit)', () async {
+    final bloc = CartBloc(prefs: prefs);
+    bloc.add(AddTourEvent(tour(1), saturday, travelers: 2, limit: 3));
+    bloc.add(AddTourEvent(tour(1), saturday, travelers: 2, limit: 3));
+    await settle();
+    expect(bloc.state.items.single.travelers, 3);
+    expect(bloc.state.travelersFor(1, saturday), 3);
+    expect(bloc.state.travelersFor(2, saturday), 0);
+
+    final key = bloc.state.items.single.key;
+    bloc.add(ChangeTravelersEvent(key, 1, limit: 3));
+    await settle();
+    expect(bloc.state.items.single.travelers, 3);
+    // Over the limit (seats taken elsewhere): "minus" still works.
+    bloc.add(ChangeTravelersEvent(key, -1, limit: 1));
+    await settle();
+    expect(bloc.state.items.single.travelers, 2);
+
+    // Sold out: nothing is added.
+    bloc.add(AddTourEvent(tour(2), saturday, limit: 0));
+    await settle();
+    expect(bloc.state.items, hasLength(1));
+    await bloc.close();
+  });
+
   test('remove + undo puts the line back in place', () async {
     final bloc = CartBloc(prefs: prefs);
     bloc.add(AddTourEvent(tour(1), saturday));

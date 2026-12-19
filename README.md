@@ -22,14 +22,22 @@ Mobile Development (RMPFlutter 3301), Narxoz University. Second project of the c
 - **Login** (Cubit): loading, error SnackBar, success navigation. Demo account: `traveler@narxoz.kz` / `steppe2026`.
 - **Explore**: 33 tours from the network. Spinner, list or grid, error screen with **Retry Connection**,
   pull-to-refresh. Category chips send `?category=`; search (300 ms debounce) and 5 sort orders.
-- **List / grid toggle**: list rows have a picture, title, region, rating and price; the 2-column grid
-  has HOT / NEW / -15% badges and the old price crossed out.
+- **List / grid toggle**: list rows have a picture, title, region, rating and price (the old price
+  crossed out on sale); the 2-column grid has HOT / NEW / -15% badges and the old price crossed out.
 - **Tour page**: Hero picture, live **weather** at the meeting point (current + 2 days), description,
-  highlights, what is included, departure dates with free spots, travelers stepper, live total.
-- **Booking basket** (CartBloc): the same tour on the same date is one line; travelers 1–10;
-  swipe left deletes with **UNDO**; **Clear all** asks first, then UNDO; 5% service fee; checkout.
-- **My trips**: every checkout gets a code like `ST-4821`, a countdown ("Starts in 5 days");
-  swipe to cancel (asks first, then UNDO).
+  highlights, what is included, departure dates, travelers stepper, live total.
+- **Real seats**: every date shows its free seats ("8 seats", "Only 2 left" in red, "Sold out"
+  crossed out). Seats you book are taken from that date, and a cancelled trip gives them back. The
+  stepper and the basket never go above the free seats; the button says **In your basket** when
+  every free seat is already there.
+- **Booking basket** (CartBloc): the same tour on the same date is one line; travelers 1–10 and never
+  more than the free seats; a line that no longer fits (seats taken, date passed) is marked red and
+  checkout waits until it is fixed; tap a line to open its tour; swipe left deletes with **UNDO**;
+  **Clear all** asks first, then UNDO; 5% service fee; checkout.
+- **My trips**: every checkout gets a unique code like `ST-4821` and a status: "Starts in 5 days",
+  "On the way" (from departure to the last day of the tour), "Completed". Swipe left cancels an
+  upcoming trip (asks first, its seats are free again, UNDO puts it back if the seats are still
+  free); a trip on the way cannot be cancelled; a completed one can be removed from the list.
 - **Saved**: heart on any tour; the Saved tab works offline; swipe to remove with UNDO.
 - **Live badges**: seats in the basket on the AppBar icon and on the Bookings tab, saved tours on the
   Saved tab, photos on the Diary tab.
@@ -38,7 +46,8 @@ Mobile Development (RMPFlutter 3301), Narxoz University. Second project of the c
   "Open Settings" dialog after "Don't ask again".
 - **Profile**: your name (loaded on start), dark mode, packing list, secure vault with a masked
   partner API token, log out.
-- **Packing list**: add, tick, delete (swipe or trash button, UNDO), clear all, "Add essentials".
+- **Packing list**: add (the same item twice is refused), tick, delete (swipe or trash button,
+  UNDO), clear all, "Add essentials".
 - **Tour pictures are drawn in code** (`CustomPainter`): every tour gets its own landscape, works
   offline, no image files to download.
 
