@@ -38,23 +38,41 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(app());
-    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Welcome'), findsOneWidget);
+    expect(find.text('Log in to book your trip'), findsOneWidget);
+    expect(find.text('Email'), findsOneWidget);
+    final loginButton = find.byKey(const ValueKey('loginButton'));
+
+    // The form checks the e-mail format before the Cubit is called.
+    await tester.enterText(find.byKey(const ValueKey('emailField')), 'abc');
+    await tester.ensureVisible(loginButton);
+    await tester.pumpAndSettle();
+    await tester.tap(loginButton);
+    await tester.pump();
+    expect(find.text('Enter a valid email'), findsOneWidget);
+    expect(find.text('At least 6 characters'), findsOneWidget);
 
     await tester.enterText(
-      find.byType(TextFormField).at(0),
+      find.byKey(const ValueKey('emailField')),
       'traveler@narxoz.kz',
     );
-    await tester.enterText(find.byType(TextFormField).at(1), 'wrong-pass');
-    await tester.tap(find.text('Log in'));
-    await tester.pump(const Duration(milliseconds: 10));
-    await tester.pump(const Duration(milliseconds: 10));
-    expect(find.text('Wrong e-mail or password'), findsOneWidget);
-
-    await tester.ensureVisible(find.textContaining('Demo account'));
+    await tester.enterText(
+      find.byKey(const ValueKey('passwordField')),
+      'wrong-pass',
+    );
+    await tester.ensureVisible(loginButton);
     await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('Demo account'));
-    await tester.ensureVisible(find.text('Log in'));
-    await tester.tap(find.text('Log in'));
+    await tester.tap(loginButton);
+    await tester.pump(const Duration(milliseconds: 10));
+    await tester.pump(const Duration(milliseconds: 10));
+    expect(find.text('Wrong email or password'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('demoHint')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('demoHint')));
+    await tester.ensureVisible(loginButton);
+    await tester.pumpAndSettle();
+    await tester.tap(loginButton);
     await tester.pumpAndSettle();
     expect(find.byType(ExploreScreen), findsOneWidget);
     expect(find.text('Hello, Traveler'), findsOneWidget);

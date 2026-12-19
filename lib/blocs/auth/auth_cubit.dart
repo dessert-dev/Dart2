@@ -34,11 +34,11 @@ class AuthCubit extends Cubit<AuthState> {
     await Future<void>.delayed(delay); // pretend to call a server
 
     if (!_emailPattern.hasMatch(normalized)) {
-      emit(AuthError('Enter a valid e-mail address', ++_attempts));
+      emit(AuthError('Enter a valid email', ++_attempts));
       return;
     }
     if (normalized != demoEmail || password != demoPassword) {
-      emit(AuthError('Wrong e-mail or password', ++_attempts));
+      emit(AuthError('Wrong email or password', ++_attempts));
       return;
     }
 

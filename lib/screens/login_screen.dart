@@ -37,6 +37,9 @@ class _LoginScreenState extends State<LoginScreen> {
     description: '',
   );
 
+  /// name@domain.tld: one "@", no spaces, a dot in the domain part.
+  static final _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+
   final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
@@ -51,11 +54,14 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _submit() {
     FocusScope.of(context).unfocus();
+    // The old error must not cover the form or the button.
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
     if (!_formKey.currentState!.validate()) return;
     context.read<AuthCubit>().login(_email.text, _password.text);
   }
 
   void _fillDemo() {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
     _email.text = AuthCubit.demoEmail;
     _password.text = AuthCubit.demoPassword;
   }
@@ -141,7 +147,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             SizedBox(height: 6),
                             Text(
-                              'Tours, canyons and mountain lakes of Kazakhstan.\nBook a trip, keep a diary of it.',
+                              'Tours, canyons and mountain lakes of Kazakhstan',
                               style: TextStyle(
                                 color: Colors.white,
                                 height: 1.35,
@@ -164,29 +170,43 @@ class _LoginScreenState extends State<LoginScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           const Text(
-                            'Welcome back',
+                            'Welcome',
+                            textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: 24,
+                              fontSize: 26,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
-                          const SizedBox(height: 18),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Log in to book your trip',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 24),
                           TextFormField(
+                            key: const ValueKey('emailField'),
                             controller: _email,
                             enabled: !loading,
                             keyboardType: TextInputType.emailAddress,
                             textInputAction: TextInputAction.next,
+                            autocorrect: false,
                             autofillHints: const [AutofillHints.email],
                             decoration: const InputDecoration(
-                              labelText: 'E-mail',
-                              prefixIcon: Icon(Icons.alternate_email_rounded),
+                              labelText: 'Email',
+                              prefixIcon: Icon(Icons.email_outlined),
                             ),
-                            validator: (v) => (v == null || v.trim().isEmpty)
-                                ? 'Enter your e-mail'
-                                : null,
+                            validator: (v) =>
+                                _emailPattern.hasMatch(v?.trim() ?? '')
+                                ? null
+                                : 'Enter a valid email',
                           ),
                           const SizedBox(height: 12),
                           TextFormField(
+                            key: const ValueKey('passwordField'),
                             controller: _password,
                             enabled: !loading,
                             obscureText: _hidePassword,
@@ -216,8 +236,53 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ? 'At least 6 characters'
                                 : null,
                           ),
-                          const SizedBox(height: 20),
+                          const SizedBox(height: 16),
+                          // Demo hint (tap fills the form), then the button.
+                          Material(
+                            color: scheme.primaryContainer.withValues(
+                              alpha: 0.5,
+                            ),
+                            borderRadius: BorderRadius.circular(14),
+                            child: InkWell(
+                              key: const ValueKey('demoHint'),
+                              borderRadius: BorderRadius.circular(14),
+                              onTap: loading ? null : _fillDemo,
+                              child: Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.info_outline_rounded,
+                                      color: scheme.primary,
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          const Text(
+                                            'Demo: ${AuthCubit.demoEmail} / '
+                                            '${AuthCubit.demoPassword}',
+                                          ),
+                                          Text(
+                                            'Tap to fill in',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              color: scheme.onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 24),
                           FilledButton(
+                            key: const ValueKey('loginButton'),
                             onPressed: loading ? null : _submit,
                             child: loading
                                 ? const SizedBox(
@@ -228,39 +293,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                                   )
                                 : const Text('Log in'),
-                          ),
-                          const SizedBox(height: 18),
-                          Material(
-                            color: scheme.primaryContainer.withValues(
-                              alpha: 0.5,
-                            ),
-                            borderRadius: BorderRadius.circular(14),
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(14),
-                              onTap: loading ? null : _fillDemo,
-                              child: Padding(
-                                padding: const EdgeInsets.all(14),
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      Icons.info_outline_rounded,
-                                      color: scheme.primary,
-                                    ),
-                                    const SizedBox(width: 10),
-                                    const Expanded(
-                                      child: Text(
-                                        'Demo account: ${AuthCubit.demoEmail} / '
-                                        '${AuthCubit.demoPassword}\nTap here to fill it in.',
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          height: 1.35,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
                           ),
                         ],
                       ),
